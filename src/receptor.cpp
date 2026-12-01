@@ -27,7 +27,7 @@ const float VREF   = 3.3f;
 const int   ADC_MAX = 4095;
 const float R1     = 100000.0f;
 const float R2     = 100000.0f;
-const float UMBRAL_BATERIA = 3.0f;
+const float UMBRAL_BATERIA = 2.3f;
 
 // Aviso de batería baja
 const unsigned long INTERVALO_AVISO_BATERIA = 5000;
@@ -38,6 +38,8 @@ unsigned long ultimoAvisoBateria = 0;
 bool avisoBateriaSonando = false;
 unsigned long inicioAvisoBateria = 0;
 bool bateriaBaja = false;
+unsigned long ultimoEnvioBateria = 0;
+const unsigned long INTERVALO_ENVIO_BATERIA = 10000;
 
 // ===== ESTADOS =====
 enum Estado
@@ -91,7 +93,8 @@ bool melodiaActiva = false;
 // ===== ESTRUCTURA DE DATOS =====
 typedef struct struct_message
  {
-    char comando[16];
+    char  comando[16];
+    float voltaje;
  } struct_message;
 
 struct_message mensajeRecibido;
@@ -320,6 +323,15 @@ void loop()
     // --- 1. Leer batería y actualizar estado ---
     float vBat = leerVoltajeBateria();
     bateriaBaja = (vBat < UMBRAL_BATERIA);
+
+    // --- Enviar tensión de batería al emisor cada 10 s ---
+    if (ahora - ultimoEnvioBateria >= INTERVALO_ENVIO_BATERIA)
+     {
+        ultimoEnvioBateria = ahora;
+        strcpy(mensajeEnviar.comando, "INFO_BAT");
+        mensajeEnviar.voltaje = vBat;
+        esp_now_send(emisorMAC, (uint8_t *) &mensajeEnviar, sizeof(mensajeEnviar));
+     }
 
     // --- 2. Aviso de batería baja (LED rojo + pitido) ---
     actualizarAvisoBateria();

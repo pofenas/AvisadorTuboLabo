@@ -31,7 +31,8 @@ const unsigned long REPETIR_ENVIO_MS = 5000;
 // ===== ESTRUCTURA DE DATOS =====
 typedef struct struct_message
  {
-    char comando[16];
+    char  comando[16];
+    float voltaje;
  } struct_message;
 
 struct_message mensajeRecibido;
@@ -49,12 +50,20 @@ void IRAM_ATTR isrFotocelula()
  }
 
 // ===== CALLBACKS ESP-NOW =====
+volatile bool flagInfoBatRecibida = false;
+
+
 void OnDataRecv(const uint8_t *mac, const uint8_t *incomingData, int len)
  {
     memcpy(&mensajeRecibido, incomingData, sizeof(mensajeRecibido));
+
     if (strcmp(mensajeRecibido.comando, "RESET") == 0)
      {
         flagResetRecibido = true;
+     }
+    else if (strcmp(mensajeRecibido.comando, "INFO_BAT") == 0)
+     {
+        flagInfoBatRecibida = true;
      }
  }
 
@@ -93,7 +102,7 @@ void setup()
     Serial.print("Mi MAC Address: ");
     Serial.println(WiFi.macAddress());
 
-    pinMode(PIN_FOTOCELULA, INPUT);
+    pinMode(PIN_FOTOCELULA, INPUT_PULLDOWN);
     pinMode(PIN_LED, OUTPUT);
     digitalWrite(PIN_LED, LOW);
 
@@ -130,6 +139,15 @@ void setup()
 void loop()
  {
     unsigned long ahora = millis();
+
+        // --- Información de batería del receptor ---
+    if (flagInfoBatRecibida)
+     {
+        flagInfoBatRecibida = false;
+        Serial.print("[INFO] Batería del receptor: ");
+        Serial.print(mensajeRecibido.voltaje, 3);
+        Serial.println(" V");
+     }
 
     // --- 1. ¿Reset desde el receptor? ---
     if (flagResetRecibido)
