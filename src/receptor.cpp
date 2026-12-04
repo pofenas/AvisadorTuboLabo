@@ -3,6 +3,8 @@
 #include <esp_now.h>
 #include "macs.h"
 
+// TODO: reisar el tema de la batería. Creo que avisa sin venor a cuento. Si no esta claro, eliminar.
+
 // ===== CONFIGURACIÓN =====
 // Pines
 const int PIN_BATERIA   = 0;
